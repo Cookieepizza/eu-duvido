@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eu Duvido – jogo de adivinhação</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14102b">
+<meta name="claude:search" content="Jogo de adivinhação em grupo para jogar com amigos: o mestre sorteia uma pergunta cuja resposta é um número, cada jogador chuta um valor maior que o anterior até alguém duvidar, e o mestre revela a resposta escondida. Tem centenas de perguntas em categorias, filtro por tema e histórico. Visual escuro e colorido, feito para celular. Parecido com jogos de quiz e festa.">
+<style>
+:root{--bg:#14102b;--card:#211a45;--card2:#2b2358;--ink:#f6f3ff;--mut:#a9a1d6;--acc:#ffd23f;--acc2:#ff5d8f;--ok:#4be3a5}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#3a2a8a55,transparent),var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:720px;padding:18px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:1.5rem;margin:0;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;flex:none}
+h1 span{color:var(--acc)}
+.count{font-size:.85rem;color:var(--mut);text-align:right}
+details{background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600;color:var(--acc)}
+details p{margin:.6em 0 0;color:var(--mut);line-height:1.5;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chip{border:2px solid transparent;background:var(--card2);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:.88rem;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--acc);background:#ffd23f22}
+.chip small{color:var(--mut);margin-left:4px}
+.mini{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:.85rem;padding:4px}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border-radius:22px;padding:22px 20px;margin:14px 0;box-shadow:0 12px 40px #0007;min-height:300px;display:flex;flex-direction:column;gap:18px}
+.tag{align-self:flex-start;background:#ffffff14;border-radius:999px;padding:5px 12px;font-size:.85rem;color:var(--mut)}
+.q{font-size:clamp(1.35rem,5.2vw,1.9rem);line-height:1.3;font-weight:700;flex:1;display:flex;align-items:center}
+.empty .q{color:var(--mut);font-weight:500}
+.answer{border-radius:16px;padding:16px;text-align:center;border:2px dashed #ffffff30;color:var(--mut);min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.answer.shown{border:2px solid var(--ok);background:#4be3a51a;color:var(--ink);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.answer .big{font-size:clamp(1.8rem,8vw,2.8rem);font-weight:800;color:var(--ok)}
+.answer .note{font-size:.85rem;color:var(--mut)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.btns{display:flex;gap:10px}
+button.main{flex:1;border:0;border-radius:16px;padding:16px;font-size:1.1rem;font-weight:800;cursor:pointer;color:#241a00;background:var(--acc)}
+button.main.reveal{background:var(--acc2);color:#fff}
+button.main:active{transform:scale(.98)}
+button.sec{border:2px solid #ffffff30;background:none;color:var(--ink);border-radius:16px;padding:0 16px;font-size:.95rem;cursor:pointer}
+.toast{color:var(--acc);font-size:.9rem;text-align:center;min-height:1.2em}
+h2{font-size:1rem;color:var(--mut);margin:22px 0 8px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border-radius:12px;padding:10px 14px;font-size:.92rem;display:flex;justify-content:space-between;gap:12px}
+li b{color:var(--ok);white-space:nowrap}
+li i{color:var(--mut);font-style:normal;white-space:nowrap}
+footer{margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5d8f"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#lg)"/>
+<circle cx="176" cy="250" r="58" fill="#fff"/><circle cx="336" cy="250" r="58" fill="#fff"/>
+<circle cx="196" cy="256" r="26" fill="#1b1340"/><circle cx="356" cy="256" r="26" fill="#1b1340"/>
+<path d="M110 186 L236 196" stroke="#1b1340" stroke-width="26" stroke-linecap="round"/>
+<path d="M278 150 L404 108" stroke="#1b1340" stroke-width="26" stroke-linecap="round"/>
+<path d="M186 384 Q262 360 340 392" stroke="#1b1340" stroke-width="24" stroke-linecap="round" fill="none"/>
+</svg>
+ Eu <span>Duvido</span></h1>
+  <div class="count" id="count"></div>
+</header>
+
+<details>
+  <summary>Como jogar</summary>
+  <p>O <b>mestre</b> sorteia uma pergunta e lê em voz alta (a resposta fica escondida). Quem começa chuta um número; cada próximo jogador precisa dizer um número <b>maior</b> que o anterior. Quando alguém achar que já passou da resposta, <b>duvida</b> do jogador anterior e o mestre revela. Se o número do duvidado for <b>maior</b> que a resposta, ele perde; se for <b>menor ou igual</b>, perde quem duvidou.</p>
+</details>
+
+<details>
+  <summary>Categorias</summary>
+  <div class="chips" id="chips"></div>
+  <button class="mini" id="all">Marcar todas</button>
+  <button class="mini" id="reset">Zerar perguntas já sorteadas</button>
+</details>
+
+<section class="card empty" id="card">
+  <div class="tag" id="tag">Pronto para jogar</div>
+  <div class="q" id="q">Toque em “Sortear pergunta” para começar a rodada.</div>
+  <div class="answer" id="ans">Resposta escondida</div>
+  <div class="btns">
+    <button class="main" id="go">Sortear pergunta</button>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
+<h2>Últimas perguntas</h2>
+<ol id="hist"></ol>
+
+<footer><button class="mini" id="skip">Pular esta pergunta (sem revelar)</button></footer>
+</main>
+
+<script src="questions.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return String(h>>>0)};
+  const Q=window.PERGUNTAS.map(([c,q,v,u,n])=>({id:hash(q),c,q,v,u,n}));
+  const CATS=window.CATEGORIAS;
+  const store={
+    get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+    set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  };
+  let sel=new Set(store.get('nap_sel',Object.keys(CATS)));
+  let used=new Set(store.get('nap_used',[]));
+  let cur=null,revealed=false,hist=[];
+
+  const fmt=q=>{
+    const n=q.u==='ano'?String(q.v):q.v.toLocaleString('pt-BR');
+    return q.u==='ano'?n:(n+(q.u?' '+q.u:''));
+  };
+  const pool=()=>Q.filter(q=>sel.has(q.c)&&!used.has(q.id));
+
+  function renderChips(){
+    $('chips').innerHTML='';
+    Object.entries(CATS).forEach(([k,[ico,name]])=>{
+      const n=Q.filter(q=>q.c===k).length;
+      const b=document.createElement('button');
+      b.className='chip';b.setAttribute('aria-pressed',sel.has(k));
+      b.innerHTML=ico+' '+name+'<small>'+n+'</small>';
+      b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);if(!sel.size)sel.add(k);store.set('nap_sel',[...sel]);renderChips();renderCount()};
+      $('chips').appendChild(b);
+    });
+  }
+  function renderCount(){
+    const total=Q.filter(q=>sel.has(q.c)).length;
+    const left=pool().length;
+    $('count').innerHTML='<b>'+left+'</b> de '+total+' perguntas<br>ainda não sorteadas';
+  }
+  function renderHist(){
+    $('hist').innerHTML=hist.slice(0,8).map(h=>'<li><span>'+h.q.q+'</span>'+(h.shown?'<b>'+fmt(h.q)+'</b>':'<i>pulada</i>')+'</li>').join('')
+      ||'<li><span style="color:var(--mut)">Nada por aqui ainda.</span></li>';
+  }
+  function render(){
+    const card=$('card'),go=$('go'),ans=$('ans');
+    card.classList.toggle('empty',!cur);
+    if(!cur){return}
+    const [ico,name]=CATS[cur.c];
+    $('tag').textContent=ico+' '+name;
+    $('q').textContent=cur.q;
+    if(revealed){
+      ans.className='answer shown';
+      ans.innerHTML='<div class="big">'+fmt(cur)+'</div>'+(cur.n?'<div class="note">'+cur.n+'</div>':'');
+      go.textContent='Próxima pergunta';go.className='main';
+    }else{
+      ans.className='answer';ans.textContent='Resposta escondida';
+      go.textContent='Revelar resposta';go.className='main reveal';
+    }
+    $('skip').style.visibility=(cur&&!revealed)?'visible':'hidden';
+  }
+  function draw(){
+    let p=pool();
+    if(!p.length){
+      Q.filter(q=>sel.has(q.c)).forEach(q=>used.delete(q.id));
+      p=pool();
+      $('toast').textContent='Acabaram as perguntas dessas categorias — recomeçando!';
+      setTimeout(()=>$('toast').textContent='',4000);
+    }
+    cur=p[Math.floor(Math.random()*p.length)];
+    used.add(cur.id);store.set('nap_used',[...used]);
+    revealed=false;
+    hist.unshift({q:cur,shown:false});
+    render();renderCount();renderHist();
+  }
+  function reveal(){
+    revealed=true;hist[0].shown=true;
+    render();renderHist();
+  }
+  $('go').onclick=()=>{ if(!cur||revealed)draw(); else reveal(); };
+  $('skip').onclick=()=>{ if(cur&&!revealed)draw(); };
+  $('all').onclick=()=>{sel=new Set(Object.keys(CATS));store.set('nap_sel',[...sel]);renderChips();renderCount()};
+  $('reset').onclick=()=>{used=new Set();store.set('nap_used',[]);renderCount();$('toast').textContent='Perguntas zeradas.';setTimeout(()=>$('toast').textContent='',2500)};
+  document.addEventListener('keydown',e=>{
+    if((e.code==='Space'||e.key==='Enter')&&!/BUTTON|SUMMARY/.test(document.activeElement.tagName)){e.preventDefault();$('go').click()}
+  });
+
+  renderChips();renderCount();renderHist();render();
+  try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+</script>
+</body>
+</html>
