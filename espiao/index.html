@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quem é o Espião? – jogo de festa</title>
+<meta name="claude:search" content="Jogo de festa de dedução para jogar com amigos em um único celular: todos recebem em segredo o mesmo local, menos o espião, que precisa descobrir onde estão. Passa-se o aparelho de mão em mão, há cronômetro, acusação, placar e dezenas de locais. Visual escuro com verde-água, feito para celular. Parecido com Spyfall e jogos de blefe.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Espião">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1424">
+<style>
+:root{--bg:#0d1424;--card:#16213a;--card2:#1e2c4d;--ink:#f1f6ff;--mut:#9fb0d3;--acc:#2fe0c4;--hot:#ff5d8f;--warn:#ffd23f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2a3fa055,transparent),var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:560px;padding:16px 16px 40px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo{width:40px;height:40px;border-radius:10px;flex:none}
+h1{font-size:1.35rem;margin:0}
+h1 span{color:var(--acc)}
+h2{font-size:1rem;color:var(--mut);margin:20px 0 8px;font-weight:600}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border-radius:20px;padding:18px;box-shadow:0 10px 34px #0007;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+input[type=text]{flex:1;min-width:0;background:#0d1424;color:var(--ink);border:2px solid #ffffff22;border-radius:12px;padding:12px;font-size:1rem}
+input[type=text]:focus{outline:none;border-color:var(--acc)}
+button{font:inherit;cursor:pointer}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:1.1rem;font-weight:800;color:#06241f;background:var(--acc);margin-top:6px}
+.btn:active{transform:scale(.98)}
+.btn.hot{background:var(--hot);color:#fff}
+.btn.ghost{background:none;border:2px solid #ffffff33;color:var(--ink);font-weight:600;font-size:1rem}
+.x{border:0;background:#ffffff14;color:var(--mut);border-radius:10px;width:42px;height:42px;font-size:1.2rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid transparent;background:var(--card2);color:var(--ink);border-radius:999px;padding:8px 14px}
+.chip.on{border-color:var(--acc);background:#2fe0c422}
+label.sw{display:flex;gap:10px;align-items:center;color:var(--mut);margin-top:12px}
+.big{font-size:clamp(1.5rem,7vw,2.1rem);font-weight:800;line-height:1.2}
+.mut{color:var(--mut)}
+.center{text-align:center}
+.secret{border-radius:20px;padding:26px 16px;text-align:center;margin:12px 0}
+.secret.spy{background:linear-gradient(160deg,#7a1233,#3a0a1d);border:2px solid var(--hot)}
+.secret.ok{background:linear-gradient(160deg,#0d5a50,#0b2f33);border:2px solid var(--acc)}
+.secret .emoji{font-size:3.4rem}
+.timer{font-size:clamp(3.4rem,18vw,5rem);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:2px}
+.timer.low{color:var(--hot)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.loc{background:var(--card2);border:2px solid transparent;border-radius:12px;color:var(--ink);padding:10px;text-align:left;font-size:.92rem}
+.loc.struck{opacity:.35;text-decoration:line-through}
+.pick{display:block;width:100%;background:var(--card2);border:2px solid transparent;border-radius:14px;padding:14px;color:var(--ink);font-size:1.05rem;text-align:left;margin-bottom:8px}
+.pick:active{border-color:var(--acc)}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 4px;border-bottom:1px solid #ffffff14}
+td:last-child{text-align:right;font-weight:800;color:var(--acc)}
+td.plus{color:var(--warn);font-size:.9rem}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:6px}
+details{background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:600;color:var(--acc)}
+details p{color:var(--mut);line-height:1.5;font-size:.93rem;margin:.6em 0 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img class="logo" src="icon.svg" alt="">
+  <h1>Quem é o <span>Espião?</span></h1>
+</header>
+<div id="app"></div>
+</main>
+
+<script src="locais.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const app=$('app');
+  const LOCS=window.LOCAIS;
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const store={
+    get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+    set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  };
+  let S=store.get('spy_v1',null)||{};
+  S=Object.assign({players:['Jogador 1','Jogador 2','Jogador 3','Jogador 4'],minutes:8,roles:true,scores:{},phase:'setup',g:null,last:-1},S);
+  const save=()=>store.set('spy_v1',S);
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const names=()=>S.players.map((n,i)=>(n||'').trim()||('Jogador '+(i+1)));
+  let tick=null,wake=null;
+
+  /* ---------- fluxo ---------- */
+  function start(){
+    S.players=names();
+    const n=S.players.length;
+    let loc;do{loc=Math.floor(Math.random()*LOCS.length)}while(loc===S.last&&LOCS.length>1);
+    const spy=Math.floor(Math.random()*n);
+    const pool=shuffle(LOCS[loc][2]);
+    const roles=[];let k=0;
+    for(let i=0;i<n;i++){roles.push(i===spy?null:pool[k++%pool.length])}
+    S.g={loc,spy,roles,dealIdx:0,shown:false,endAt:0,paused:false,left:0,sub:null,locs:false,struck:[],result:null};
+    S.phase='deal';save();render();
+  }
+  function beginRound(){
+    S.g.endAt=Date.now()+S.minutes*60000;S.g.paused=false;S.phase='round';save();render();
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+  }
+  const remaining=()=>S.g.paused?S.g.left:S.g.endAt-Date.now();
+  function resolve(kind,arg){
+    const g=S.g,n=S.players.length,delta=S.players.map(()=>0);
+    const spyName=S.players[g.spy],lname=LOCS[g.loc][0];
+    let title,text;
+    const groupWins=()=>{for(let i=0;i<n;i++)if(i!==g.spy)delta[i]=1};
+    if(kind==='accuse'){
+      if(arg===g.spy){title='🎉 O grupo pegou o espião!';text=esc(S.players[arg])+' era mesmo o espião.';groupWins()}
+      else{title='😈 Acusaram a pessoa errada!';text=esc(S.players[arg])+' era inocente. O espião escapou.';delta[g.spy]=2}
+    }else if(kind==='guess'){
+      if(arg===g.loc){title='🕵️ O espião acertou o local!';text='Ele disse “'+esc(lname)+'” e acertou.';delta[g.spy]=2}
+      else{title='🎉 O espião errou o chute!';text='Ele chutou “'+esc(LOCS[arg][0])+'”, mas o local era outro.';groupWins()}
+    }else{
+      title='😈 Ninguém acusou a tempo!';text='O espião escapou.';delta[g.spy]=2;
+    }
+    S.players.forEach((p,i)=>{S.scores[p]=(S.scores[p]||0)+delta[i]});
+    g.result={title,text,delta};S.last=g.loc;S.phase='result';
+    try{wake&&wake.release()}catch(e){} wake=null;
+    save();render();
+  }
+
+  /* ---------- telas ---------- */
+  function scoreTable(delta){
+    const rows=S.players.map((p,i)=>({p,s:S.scores[p]||0,d:delta?delta[i]:0})).sort((a,b)=>b.s-a.s);
+    return '<table>'+rows.map(r=>'<tr><td>'+esc(r.p)+'</td>'+(delta?'<td class="plus">'+(r.d?'+'+r.d:'')+'</td>':'')+'<td>'+r.s+'</td></tr>').join('')+'</table>';
+  }
+  function locGrid(clickable,struckable){
+    return '<div class="grid">'+LOCS.map((l,i)=>'<button class="loc'+(S.g&&S.g.struck.includes(i)?' struck':'')+'" data-loc="'+i+'">'+l[1]+' '+esc(l[0])+'</button>').join('')+'</div>';
+  }
+
+  function viewSetup(){
+    const hasScores=Object.values(S.scores).some(v=>v>0);
+    app.innerHTML=
+    '<details><summary>Como jogar</summary><p>Todos recebem, em segredo, o mesmo <b>local</b> e uma função nele. Só um jogador é o <b>espião</b> e não sabe onde está. Um a um, os jogadores se fazem perguntas sobre o local (sem entregar demais!). O espião tenta descobrir o local sem ser descoberto. Antes do tempo acabar, o grupo pode <b>acusar</b> alguém, ou o espião pode <b>chutar o local</b>.</p></details>'+
+    '<div class="card"><div class="mut" style="margin-bottom:10px">Jogadores ('+S.players.length+')</div><div id="plist"></div>'+
+    (S.players.length<12?'<button class="btn ghost" id="add">+ Adicionar jogador</button>':'')+
+    '<h2>Tempo da rodada</h2><div class="chips" id="mins">'+[5,8,10,15].map(m=>'<button class="chip'+(S.minutes===m?' on':'')+'" data-m="'+m+'">'+m+' min</button>').join('')+'</div>'+
+    '<label class="sw"><input type="checkbox" id="roles"'+(S.roles?' checked':'')+'> Dar uma função a cada jogador</label></div>'+
+    '<button class="btn" id="go">Começar rodada</button>'+
+    (hasScores?'<h2>Placar</h2><div class="card">'+scoreTable()+'<button class="link" id="zero">Zerar placar</button></div>':'');
+    drawPlayers();
+    $('add')&&($('add').onclick=()=>{S.players.push('Jogador '+(S.players.length+1));save();viewSetup()});
+    $('mins').onclick=e=>{const m=e.target.dataset.m;if(m){S.minutes=+m;save();viewSetup()}};
+    $('roles').onchange=e=>{S.roles=e.target.checked;save()};
+    $('go').onclick=start;
+    $('zero')&&($('zero').onclick=()=>{S.scores={};save();viewSetup()});
+  }
+  function drawPlayers(){
+    $('plist').innerHTML=S.players.map((p,i)=>'<div class="row"><input type="text" data-i="'+i+'" value="'+esc(p)+'" maxlength="18" aria-label="Nome do jogador '+(i+1)+'">'+(S.players.length>3?'<button class="x" data-rm="'+i+'" aria-label="Remover">✕</button>':'')+'</div>').join('');
+    $('plist').oninput=e=>{const i=e.target.dataset.i;if(i!=null){S.players[+i]=e.target.value;save()}};
+    $('plist').onclick=e=>{const r=e.target.dataset.rm;if(r!=null){S.players.splice(+r,1);save();viewSetup()}};
+  }
+
+  function viewDeal(){
+    const g=S.g,i=g.dealIdx,name=esc(S.players[i]);
+    if(!g.shown){
+      app.innerHTML='<div class="card center"><div class="mut">Jogador '+(i+1)+' de '+S.players.length+'</div><p class="big">Passe o celular para<br><span style="color:var(--acc)">'+name+'</span></p><p class="mut">Os outros não podem olhar a tela!</p><button class="btn" id="show">Ver minha carta</button></div>';
+      $('show').onclick=()=>{g.shown=true;save();viewDeal()};
+    }else{
+      const isSpy=i===g.spy,last=i===S.players.length-1;
+      const [ln,le]=LOCS[g.loc];
+      app.innerHTML='<div class="card"><div class="mut center">'+name+', esta é a sua carta</div>'+
+      (isSpy?'<div class="secret spy"><div class="emoji">🕵️</div><p class="big">Você é o ESPIÃO</p><p class="mut">Descubra onde todos estão sem se entregar.</p></div>'
+            :'<div class="secret ok"><div class="emoji">'+le+'</div><p class="big">'+esc(ln)+'</p>'+(S.roles?'<p>Sua função: <b>'+esc(g.roles[i])+'</b></p>':'')+'<p class="mut">Não diga o local em voz alta. Você não é o espião.</p></div>')+
+      '<button class="btn hot" id="hide">'+(last?'Esconder e começar a rodada':'Esconder e passar adiante')+'</button></div>';
+      $('hide').onclick=()=>{g.shown=false;if(last){beginRound()}else{g.dealIdx++;save();viewDeal()}};
+    }
+  }
+
+  function viewRound(){
+    const g=S.g;
+    if(g.sub==='accuse'){
+      app.innerHTML='<div class="card"><p class="big">Quem o grupo acusa?</p><p class="mut">Combinem a votação e escolham o acusado.</p>'+S.players.map((p,i)=>'<button class="pick" data-p="'+i+'">'+esc(p)+'</button>').join('')+'<button class="btn ghost" id="back">Voltar</button></div>';
+      app.onclick=e=>{const p=e.target.dataset.p;if(p!=null)resolve('accuse',+p)};
+      $('back').onclick=()=>{g.sub=null;viewRound()};
+      return;
+    }
+    if(g.sub==='guess'){
+      app.innerHTML='<div class="card"><p class="big">Onde estamos?</p><p class="mut">Só o espião responde! Toque no local que ele chutou.</p>'+locGrid()+'<button class="btn ghost" id="back">Voltar</button></div>';
+      app.onclick=e=>{const b=e.target.closest('[data-loc]');if(b)resolve('guess',+b.dataset.loc)};
+      $('back').onclick=()=>{g.sub=null;viewRound()};
+      return;
+    }
+    app.innerHTML='<div class="card"><div class="timer" id="time"></div><div class="center mut" id="tmsg"></div>'+
+    '<button class="btn ghost" id="pause"></button></div>'+
+    '<button class="btn hot" id="accuse">Acusar um jogador</button>'+
+    '<button class="btn" id="guess">O espião vai chutar o local</button>'+
+    '<h2>Locais possíveis <span class="mut" style="font-weight:400">(toque para riscar)</span></h2><div class="card">'+locGrid()+'</div>'+
+    '<button class="link" id="none">Encerrar sem acusação (espião escapa)</button>';
+    app.onclick=e=>{const b=e.target.closest('[data-loc]');if(b){const i=+b.dataset.loc,k=g.struck.indexOf(i);k>=0?g.struck.splice(k,1):g.struck.push(i);b.classList.toggle('struck');save()}};
+    $('pause').onclick=()=>{if(g.paused){g.endAt=Date.now()+g.left;g.paused=false}else{g.left=Math.max(0,g.endAt-Date.now());g.paused=true}save();paintTime()};
+    $('accuse').onclick=()=>{g.sub='accuse';save();viewRound()};
+    $('guess').onclick=()=>{g.sub='guess';save();viewRound()};
+    $('none').onclick=()=>resolve('none');
+    paintTime();
+  }
+  function paintTime(){
+    if(S.phase!=='round'||!S.g||S.g.sub||!$('time'))return;
+    const r=Math.max(0,remaining()),s=Math.ceil(r/1000);
+    const t=$('time');
+    t.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    t.classList.toggle('low',r<60000);
+    $('tmsg').textContent=S.g.paused?'Pausado':(r<=0?'⏰ Tempo esgotado! Hora de votar.':'Façam perguntas uns aos outros!');
+    $('pause').textContent=S.g.paused?'Retomar':'Pausar';
+  }
+
+  function viewResult(){
+    const g=S.g,r=g.result,[ln,le]=LOCS[g.loc];
+    app.innerHTML='<div class="card center"><p class="big">'+r.title+'</p><p>'+r.text+'</p>'+
+    '<p class="mut">O espião era</p><p class="big" style="color:var(--hot)">'+esc(S.players[g.spy])+'</p>'+
+    '<p class="mut">O local era</p><p class="big">'+le+' '+esc(ln)+'</p></div>'+
+    '<h2>Pontos</h2><div class="card">'+scoreTable(r.delta)+'</div>'+
+    '<button class="btn" id="again">Nova rodada</button>'+
+    '<button class="btn ghost" id="setup">Mudar jogadores e ajustes</button>';
+    $('again').onclick=start;
+    $('setup').onclick=()=>{S.phase='setup';S.g=null;save();render()};
+  }
+
+  function render(){
+    app.onclick=null;
+    if(S.phase==='deal'&&S.g)viewDeal();
+    else if(S.phase==='round'&&S.g)viewRound();
+    else if(S.phase==='result'&&S.g&&S.g.result)viewResult();
+    else{S.phase='setup';viewSetup()}
+    window.scrollTo(0,0);
+  }
+  setInterval(paintTime,250);
+  render();
+  try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+</script>
+</body>
+</html>
