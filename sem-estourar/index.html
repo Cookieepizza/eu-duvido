@@ -131,7 +131,7 @@ function peerJoin(code,cb){
 const hostNet=LOCAL?localHost:peerHost, joinNet=LOCAL?localJoin:peerJoin;
 
 /* =====================  ANFITRIÃO (lógica do jogo)  ===================== */
-let R=null,net=null,connErr=null,retry=0,wake=null;
+let R=null,net=null,connErr=null,retry=0,wake=null,hostT=null,ready=false;
 const newRoom=code=>({code,hostPid:ME.pid,phase:'lobby',players:[],rounds:8,round:0,q:null,roster:[],guesses:{},votes:{},cards:[],authors:{},reveal:null,used:[]});
 const getP=id=>R.players.find(p=>p.id===id);
 const active=()=>R.roster.filter(id=>{const p=getP(id);return p&&p.on});
@@ -222,14 +222,15 @@ function hostStart(code,saved){
   R.players.forEach(p=>{if(p.id!==ME.pid)p.on=false});   // os outros precisam reconectar
   connErr=null;showConnecting('Criando a sala…');
   if(net)net.close();
+  clearTimeout(hostT);hostT=setTimeout(()=>{if(!ready){connErr='O serviço de conexão não respondeu em 15 segundos (timeout). Pode ser sua rede ou o serviço fora do ar. Tente trocar de Wi-Fi para 4G (ou o contrário).';show(null)}},15000);ready=false;
   net=hostNet(code,{onMsg:hostMsg,onClose:hostClosed,
-    onReady:()=>{retry=0;location.hash='sala='+code;store.set('se_host',R);try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}pushState()},
+    onReady:()=>{ready=true;clearTimeout(hostT);retry=0;location.hash='sala='+code;store.set('se_host',R);try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}pushState()},
     onError:e=>{
       if(e&&e.type==='unavailable-id'){
         if(saved&&retry<6){retry++;showConnecting('Reconectando a sala…');setTimeout(()=>hostStart(code,saved),2500);return}
         if(!saved){hostStart(mkCode());return}
       }
-      connErr='Não consegui criar a sala ('+(e&&e.type||'erro')+'). Verifique a internet e tente de novo.';show(null)}});
+      clearTimeout(hostT);connErr='Não consegui criar a sala. Detalhe técnico: '+(e&&e.type||'erro')+(e&&e.message?' – '+String(e.message).slice(0,120):'');show(null)}});
 }
 
 /* =====================  JOGADOR (cliente)  ===================== */
